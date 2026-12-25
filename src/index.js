@@ -1,20 +1,18 @@
-// 1. Import the necessary modules
-import express from 'express';
-import bodyParser from 'body-parser';
-import cors from 'cors';
+import 'dotenv/config';
+import app from './app.js';
+import { connectDB } from './config/db.js';
 
-// 2. Create the express app
-const app = express();
-
-// 3. Configure the app
-app.use(bodyParser.json());
-app.use(cors());
-
-
-// 4. Define the port
 const PORT = process.env.PORT || 5000;
 
-// 5. Start the server
-app.listen(PORT, () => {
+const start = async () => {
+  await connectDB();
+
+  app.listen(PORT, () => {
     console.log(`Server is running on port ${PORT}`);
+  });
+};
+
+start().catch((err) => {
+  console.error('Failed to start server:', err.message);
+  process.exit(1);
 });
