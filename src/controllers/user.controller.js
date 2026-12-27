@@ -14,7 +14,7 @@ export const approveUser = async (req, res, next) => {
     const user = await User.findByIdAndUpdate(
       req.params.id,
       { is_approved: true },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!user) {

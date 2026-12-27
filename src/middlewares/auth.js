@@ -11,9 +11,13 @@ export const protect = async (req, res, next) => {
     const token = header.split(' ')[1];
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    const user = await User.findById(decoded.id);
+    const user = await User.findById(decoded.id).select('+token_version');
     if (!user) {
       return res.status(401).json({ message: 'User not found' });
+    }
+
+    if ((decoded.token_version ?? 0) !== user.token_version) {
+      return res.status(401).json({ message: 'Invalid or expired token' });
     }
 
     if (!user.is_approved) {

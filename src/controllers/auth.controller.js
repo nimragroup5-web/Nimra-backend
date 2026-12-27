@@ -1,31 +1,50 @@
+import { createHash } from 'node:crypto';
 import jwt from 'jsonwebtoken';
+import { EmailVerification } from '../models/emailVerification.model.js';
 import { User } from '../models/user.model.js';
 
-const signToken = (userId) =>
-  jwt.sign({ id: userId }, process.env.JWT_SECRET, {
+const signToken = (userId, tokenVersion) =>
+  jwt.sign({ id: userId, token_version: tokenVersion }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRES_IN || '7d',
   });
 
 export const signup = async (req, res, next) => {
   try {
-    const { first_name, last_name, email, password, address, phone_number, role } =
-      req.body;
-
-    if (!first_name || !last_name || !email || !password || !role) {
-      return res.status(400).json({
-        message: 'first_name, last_name, email, password, and role are required',
-      });
-    }
-
-    if (!['employee', 'admin', 'client'].includes(role)) {
-      return res.status(400).json({
-        message: 'role must be employee, admin, or client',
-      });
-    }
+    const {
+      full_name,
+      email,
+      email_verification_token,
+      password,
+      address,
+      phone_number,
+      employee_id,
+      designation,
+      branch,
+      department,
+      experience,
+      role,
+    } = req.body;
 
     const exists = await User.findOne({ email: email.toLowerCase().trim() });
     if (exists) {
       return res.status(409).json({ message: 'Email already registered' });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+    const verification = await EmailVerification.findOneAndUpdate(
+      {
+        email: normalizedEmail,
+        registrationTokenHash: createHash('sha256')
+          .update(email_verification_token)
+          .digest('hex'),
+        expiresAt: { $gt: new Date() },
+      },
+      { $set: { registrationTokenHash: null, expiresAt: new Date() } },
+      { returnDocument: 'after' },
+    );
+
+    if (!verification) {
+      return res.status(403).json({ message: 'Verify your email before registering' });
     }
 
     // Bootstrap: first admin is auto-approved so someone can approve others
@@ -36,13 +55,18 @@ export const signup = async (req, res, next) => {
     }
 
     const user = await User.create({
-      first_name,
-      last_name,
-      email,
+      full_name,
+      email: normalizedEmail,
       password,
       address,
       phone_number,
+      employee_id,
+      designation,
+      branch,
+      department,
+      experience,
       role,
+      is_email_verified: true,
       is_approved,
     });
 
@@ -66,7 +90,7 @@ export const login = async (req, res, next) => {
     }
 
     const user = await User.findOne({ email: email.toLowerCase().trim() }).select(
-      '+password'
+      '+password +token_version'
     );
 
     if (!user || !(await user.comparePassword(password))) {
@@ -79,7 +103,7 @@ export const login = async (req, res, next) => {
       });
     }
 
-    const token = signToken(user._id);
+    const token = signToken(user._id, user.token_version);
 
     res.json({
       message: 'Login successful',
