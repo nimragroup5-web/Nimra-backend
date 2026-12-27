@@ -37,3 +37,17 @@ export const requireAdmin = (req, res, next) => {
   }
   next();
 };
+
+export const requireEmployee = (req, res, next) => {
+  if (req.user?.role !== 'employee') {
+    return res.status(403).json({ message: 'Employee access required' });
+  }
+  next();
+};
+
+export const requireAdminOrEmployee = (req, res, next) => {
+  if (req.user?.role !== 'admin' && req.user?.role !== 'employee') {
+    return res.status(403).json({ message: 'Admin or employee access required' });
+  }
+  next();
+};

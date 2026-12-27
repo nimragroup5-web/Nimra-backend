@@ -1,5 +1,5 @@
 export const errorHandler = (err, _req, res, _next) => {
-  if (err.name === 'ValidationError') {
+  if (err.name === 'ValidationError' || err.name === 'CastError') {
     return res.status(400).json({ message: err.message });
   }
 

@@ -1,0 +1,33 @@
+import { Router } from 'express';
+import {
+  createPlot,
+  createProperty,
+  deletePlot,
+  deleteProperty,
+  getPlot,
+  getProperty,
+  listPlots,
+  listProperties,
+  updatePlot,
+  updateProperty,
+} from '../controllers/property.controller.js';
+import { protect, requireAdminOrEmployee } from '../middlewares/auth.js';
+
+const properties = Router();
+properties.use(protect, requireAdminOrEmployee);
+properties.get('/', listProperties);
+properties.get('/:id', getProperty);
+properties.post('/', createProperty);
+properties.put('/:id', updateProperty);
+properties.delete('/:id', deleteProperty);
+
+const plots = Router();
+plots.use(protect, requireAdminOrEmployee);
+plots.get('/', listPlots);
+plots.get('/:id', getPlot);
+plots.post('/', createPlot);
+plots.put('/:id', updatePlot);
+plots.delete('/:id', deletePlot);
+
+export { plots as plotRoutes };
+export default properties;
