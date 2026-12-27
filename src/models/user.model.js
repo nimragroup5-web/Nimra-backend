@@ -41,7 +41,11 @@ const userSchema = new mongoose.Schema(
     },
     token_version: { type: Number, default: 0, min: 0, select: false },
     is_email_verified: { type: Boolean, default: false },
-    is_approved: { type: Boolean, default: false },
+    is_approved: { 
+      type: String,
+      enum: ['pending', 'approved', 'rejected'], 
+      default: 'pending' 
+    },
   },
   { timestamps: true },
 );
