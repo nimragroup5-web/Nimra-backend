@@ -2,7 +2,7 @@ import { User } from '../models/user.model.js';
 
 export const getPendingUsers = async (_req, res, next) => {
   try {
-    const users = await User.find({ is_approved: false }).sort({ createdAt: -1 });
+    const users = await User.find({ is_approved: 'pending' }).sort({ createdAt: -1 });
     res.json({ count: users.length, users });
   } catch (err) {
     next(err);

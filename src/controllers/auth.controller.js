@@ -48,10 +48,10 @@ export const signup = async (req, res, next) => {
     }
 
     // Bootstrap: first admin is auto-approved so someone can approve others
-    let is_approved = false;
+    let is_approved = "pending";
     if (role === 'admin') {
-      const adminCount = await User.countDocuments({ role: 'admin', is_approved: true });
-      is_approved = adminCount === 0;
+      const adminCount = await User.countDocuments({ role: 'admin', is_approved: 'approved' });
+      is_approved = adminCount === 0 ? "approved" : "pending";
     }
 
     const user = await User.create({
