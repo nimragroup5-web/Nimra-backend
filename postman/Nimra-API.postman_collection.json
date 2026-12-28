@@ -1,0 +1,539 @@
+{
+  "info": {
+    "name": "Nimra API",
+    "description": "Import into Postman. Set `baseUrl` if the server is not on port 5000. Run Login first; it saves `token`. Replace the id variables with ids returned by create requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "token", "value": "" },
+    { "key": "userId", "value": "64a1b2c3d4e5f67890123456" },
+    { "key": "employeeId", "value": "64a1b2c3d4e5f67890123457" },
+    { "key": "clientId", "value": "64a1b2c3d4e5f67890123458" },
+    { "key": "propertyId", "value": "64a1b2c3d4e5f67890123459" },
+    { "key": "plotId", "value": "64a1b2c3d4e5f6789012345a" },
+    { "key": "meetingId", "value": "64a1b2c3d4e5f6789012345b" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health",
+            "description": "No auth."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Send email verification OTP",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@example.com\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/send-email-verification-otp",
+            "description": "Sends a 6-digit OTP to the email. Required before signup."
+          }
+        },
+        {
+          "name": "Verify email OTP",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@example.com\",\n  \"otp\": \"123456\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/verify-email-otp",
+            "description": "otp is exactly 6 digits. The response includes email_verification_token for signup."
+          }
+        },
+        {
+          "name": "Signup",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Asha Khan\",\n  \"email\": \"admin@example.com\",\n  \"email_verification_token\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"password\": \"secret12\",\n  \"role\": \"admin\",\n  \"phone_number\": \"9876543210\",\n  \"address\": {\n    \"street\": \"12 MG Road\",\n    \"city\": \"Lucknow\",\n    \"state\": \"Uttar Pradesh\",\n    \"postal_code\": \"226001\",\n    \"country\": \"India\"\n  },\n  \"employee_id\": \"EMP-001\",\n  \"designation\": \"Manager\",\n  \"branch\": \"Lucknow\",\n  \"department\": \"Sales\",\n  \"experience\": 4\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/signup",
+            "description": "role is employee, admin, or client. email_verification_token is the 64-character token from Verify email OTP. phone_number, address, employee_id, designation, branch, department, and experience are optional. The first admin is auto-approved."
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.token) pm.collectionVariables.set('token', json.token);",
+                  "if (json.user && json.user._id) pm.collectionVariables.set('userId', json.user._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"secret12\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Saves the returned token into the collection variable `token`."
+          }
+        },
+        {
+          "name": "Forgot password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@example.com\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/forgot-password"
+          }
+        },
+        {
+          "name": "Verify reset OTP",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@example.com\",\n  \"otp\": \"123456\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/verify-reset-otp",
+            "description": "otp is exactly 6 digits. The response includes reset_token for Reset password."
+          }
+        },
+        {
+          "name": "Reset password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@example.com\",\n  \"reset_token\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"new_password\": \"secret34\",\n  \"confirm_password\": \"secret34\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/reset-password",
+            "description": "reset_token is the 64-character token from Verify reset OTP. confirm_password must match new_password."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "description": "Admin token required.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+      },
+      "item": [
+        {
+          "name": "List pending users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/pending"
+          }
+        },
+        {
+          "name": "Approve user",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{baseUrl}}/users/{{userId}}/approve"
+          }
+        },
+        {
+          "name": "Reject user",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/users/{{userId}}/reject",
+            "description": "Deletes a user who is not yet approved."
+          }
+        },
+        {
+          "name": "List employees",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/employees"
+          }
+        },
+        {
+          "name": "Get employee",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/employees/{{employeeId}}"
+          }
+        },
+        {
+          "name": "Create employee",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Ravi\",\n  \"last_name\": \"Sharma\",\n  \"email\": \"ravi.sharma@example.com\",\n  \"password\": \"secret12\",\n  \"phone_number\": \"9811111111\",\n  \"address\": {\n    \"street\": \"4 Hazratganj\",\n    \"city\": \"Lucknow\",\n    \"state\": \"Uttar Pradesh\",\n    \"postal_code\": \"226001\",\n    \"country\": \"India\"\n  }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/users/employees",
+            "description": "Requires first_name, last_name, email, and password. Created as an approved employee."
+          }
+        },
+        {
+          "name": "Update employee",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Ravi\",\n  \"last_name\": \"Sharma\",\n  \"email\": \"ravi.sharma@example.com\",\n  \"password\": \"secret34\",\n  \"phone_number\": \"9811111111\",\n  \"address\": {\n    \"street\": \"4 Hazratganj\",\n    \"city\": \"Lucknow\",\n    \"state\": \"Uttar Pradesh\",\n    \"postal_code\": \"226001\",\n    \"country\": \"India\"\n  },\n  \"is_approved\": \"approved\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/users/employees/{{employeeId}}",
+            "description": "All fields are optional. is_approved is pending, approved, or rejected. password is re-hashed when sent."
+          }
+        },
+        {
+          "name": "Delete employee",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/users/employees/{{employeeId}}"
+          }
+        },
+        {
+          "name": "List clients",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/clients"
+          }
+        },
+        {
+          "name": "Get client",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/clients/{{clientId}}"
+          }
+        },
+        {
+          "name": "Create client",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Neha\",\n  \"last_name\": \"Verma\",\n  \"email\": \"neha.verma@example.com\",\n  \"password\": \"secret12\",\n  \"phone_number\": \"9822222222\",\n  \"address\": {\n    \"street\": \"8 Gomti Nagar\",\n    \"city\": \"Lucknow\",\n    \"state\": \"Uttar Pradesh\",\n    \"postal_code\": \"226010\",\n    \"country\": \"India\"\n  }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/users/clients",
+            "description": "Requires first_name, last_name, email, and password. Created as an approved client."
+          }
+        },
+        {
+          "name": "Update client",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Neha\",\n  \"last_name\": \"Verma\",\n  \"email\": \"neha.verma@example.com\",\n  \"phone_number\": \"9822222222\",\n  \"address\": {\n    \"street\": \"8 Gomti Nagar\",\n    \"city\": \"Lucknow\",\n    \"state\": \"Uttar Pradesh\",\n    \"postal_code\": \"226010\",\n    \"country\": \"India\"\n  },\n  \"is_approved\": \"approved\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/users/clients/{{clientId}}"
+          }
+        },
+        {
+          "name": "Delete client",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/users/clients/{{clientId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Properties",
+      "description": "Admin or employee token required.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+      },
+      "item": [
+        {
+          "name": "List properties",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/properties"
+          }
+        },
+        {
+          "name": "Get property",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/properties/{{propertyId}}",
+            "description": "Also returns the plots for this property."
+          }
+        },
+        {
+          "name": "Create property",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.property && json.property._id) pm.collectionVariables.set('propertyId', json.property._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nimra Greens\",\n  \"code\": \"NG-01\",\n  \"rera_id\": \"UPRERAPRJ123456\",\n  \"city\": \"Lucknow\",\n  \"location\": \"Sultanpur Road\",\n  \"latitude\": 26.7606,\n  \"longitude\": 80.917,\n  \"amenities\": [\"park\", \"clubhouse\", \"24x7 security\"],\n  \"description\": \"Plotted development on Sultanpur Road.\",\n  \"rate\": 4500,\n  \"comm_percent\": 2.5\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/properties",
+            "description": "rate is rupees per sq ft. comm_percent is 0 to 100. code and rera_id must be unique. amenities and description are optional."
+          }
+        },
+        {
+          "name": "Update property",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nimra Greens Phase 1\",\n  \"description\": \"Updated description.\",\n  \"rate\": 4800,\n  \"comm_percent\": 3,\n  \"amenities\": [\"park\", \"clubhouse\", \"gym\"]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/properties/{{propertyId}}"
+          }
+        },
+        {
+          "name": "Delete property",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/properties/{{propertyId}}",
+            "description": "Also deletes plots that belong to this property."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Plots",
+      "description": "Admin or employee token required.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+      },
+      "item": [
+        {
+          "name": "List plots",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/plots?property={{propertyId}}&booking_status=available",
+              "host": ["{{baseUrl}}"],
+              "path": ["plots"],
+              "query": [
+                { "key": "property", "value": "{{propertyId}}", "description": "Filter by property id. Optional." },
+                { "key": "booking_status", "value": "available", "description": "available, booked, or sold. Optional." }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get plot",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/plots/{{plotId}}"
+          }
+        },
+        {
+          "name": "Create plot",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.plot && json.plot._id) pm.collectionVariables.set('plotId', json.plot._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plot_number\": \"A-12\",\n  \"area\": 1200,\n  \"rate\": 4500,\n  \"comm_percent\": 2.5,\n  \"dimension\": \"30 x 40\",\n  \"road_width\": 25,\n  \"facing\": \"north-east\",\n  \"price\": 5400000,\n  \"is_corner_plot\": true,\n  \"property\": \"{{propertyId}}\",\n  \"booking_status\": \"available\",\n  \"latitude\": 26.761,\n  \"longitude\": 80.918\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/plots",
+            "description": "facing is east, west, north, south, north-east, north-west, south-east, or south-west. booking_status is available, booked, or sold. is_corner_plot, latitude, and longitude are optional. plot_number is unique within a property."
+          }
+        },
+        {
+          "name": "Update plot",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rate\": 4700,\n  \"price\": 5640000,\n  \"booking_status\": \"booked\",\n  \"is_corner_plot\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/plots/{{plotId}}"
+          }
+        },
+        {
+          "name": "Delete plot",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/plots/{{plotId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Meetings",
+      "description": "Admin or employee token required.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+      },
+      "item": [
+        {
+          "name": "List meetings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/meetings?client={{clientId}}&plot={{plotId}}&status=pending",
+              "host": ["{{baseUrl}}"],
+              "path": ["meetings"],
+              "query": [
+                { "key": "client", "value": "{{clientId}}", "description": "Optional." },
+                { "key": "plot", "value": "{{plotId}}", "description": "Optional." },
+                { "key": "status", "value": "pending", "description": "pending, completed, or cancelled. Optional." }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get meeting",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/meetings/{{meetingId}}"
+          }
+        },
+        {
+          "name": "Create meeting",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.meeting && json.meeting._id) pm.collectionVariables.set('meetingId', json.meeting._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client\": \"{{clientId}}\",\n  \"title\": \"Site visit - Plot A-12\",\n  \"plot\": \"{{plotId}}\",\n  \"meeting_time\": \"2027-01-15T10:30:00.000Z\",\n  \"location\": \"Nimra Greens site office\",\n  \"notes\": \"Client wants a corner plot walkthrough.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/meetings",
+            "description": "client must be a user with role client. meeting_time must be at least 30 minutes from now. location and notes are optional. status defaults to pending."
+          }
+        },
+        {
+          "name": "Update meeting",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Site visit - rescheduled\",\n  \"meeting_time\": \"2027-01-16T11:00:00.000Z\",\n  \"location\": \"Nimra Greens site office\",\n  \"notes\": \"Bring the layout sheet.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/meetings/{{meetingId}}",
+            "description": "Changing meeting_time still requires at least 30 minutes from now. Status is changed on Update meeting status."
+          }
+        },
+        {
+          "name": "Update meeting status",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"completed\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/meetings/{{meetingId}}/status",
+            "description": "status is pending, completed, or cancelled."
+          }
+        },
+        {
+          "name": "Delete meeting",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/meetings/{{meetingId}}"
+          }
+        }
+      ]
+    }
+  ]
+}
