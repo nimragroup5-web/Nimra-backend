@@ -295,7 +295,8 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/properties"
+            "url": "{{baseUrl}}/properties?page=1&limit=20&search=Lucknow",
+            "description": "Optional query params: page (default 1), limit (default 20, max 100), and search (matches property name, code, RERA id, city, location, description, or amenities). Response includes pagination metadata."
           }
         },
         {
@@ -371,14 +372,18 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/plots?property={{propertyId}}&booking_status=available",
+              "raw": "{{baseUrl}}/plots?property={{propertyId}}&booking_status=available&page=1&limit=20&search=M-01",
               "host": ["{{baseUrl}}"],
               "path": ["plots"],
               "query": [
                 { "key": "property", "value": "{{propertyId}}", "description": "Filter by property id. Optional." },
-                { "key": "booking_status", "value": "available", "description": "available, booked, or sold. Optional." }
+                { "key": "booking_status", "value": "available", "description": "available, locked, booked, or sold. Optional." },
+                { "key": "page", "value": "1", "description": "Page number. Defaults to 1." },
+                { "key": "limit", "value": "20", "description": "Results per page. Defaults to 20; maximum is 100." },
+                { "key": "search", "value": "M-01", "description": "Searches plot number, dimension, facing, and booking status. Optional." }
               ]
-            }
+            },
+            "description": "Filter by property to list its plots. When property is provided, the response also includes plotSummary with total, available, locked, booked, and sold counts for that property. Locked plots include lock_expires_at."
           }
         },
         {
@@ -387,6 +392,24 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/plots/{{plotId}}"
+          }
+        },
+        {
+          "name": "Lock plot for 15 minutes",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/plots/{{plotId}}/lock",
+            "description": "Locks an available plot for 15 minutes. The response includes booking_status, locked_at, and lock_expires_at. Repeating the request as the same user does not extend the lock."
+          }
+        },
+        {
+          "name": "Release plot lock",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/plots/{{plotId}}/lock",
+            "description": "Releases the current user's lock and returns the plot to available. Only the user who created the lock can release it."
           }
         },
         {
@@ -412,7 +435,7 @@
               "options": { "raw": { "language": "json" } }
             },
             "url": "{{baseUrl}}/plots",
-            "description": "facing is east, west, north, south, north-east, north-west, south-east, or south-west. booking_status is available, booked, or sold. is_corner_plot, latitude, and longitude are optional. plot_number is unique within a property."
+            "description": "facing is east, west, north, south, north-east, north-west, south-east, or south-west. booking_status is available, booked, or sold; use the lock endpoint to set locked. is_corner_plot, latitude, and longitude are optional. plot_number is unique within a property."
           }
         },
         {
@@ -425,7 +448,8 @@
               "raw": "{\n  \"rate\": 4700,\n  \"price\": 5640000,\n  \"booking_status\": \"booked\",\n  \"is_corner_plot\": true\n}",
               "options": { "raw": { "language": "json" } }
             },
-            "url": "{{baseUrl}}/plots/{{plotId}}"
+            "url": "{{baseUrl}}/plots/{{plotId}}",
+            "description": "Changing booking_status to available, booked, or sold clears the lock. The 15-minute expiry job only returns plots still in locked status to available."
           }
         },
         {

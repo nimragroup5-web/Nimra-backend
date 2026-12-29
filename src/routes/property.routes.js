@@ -8,6 +8,8 @@ import {
   getProperty,
   listPlots,
   listProperties,
+  lockPlot,
+  releasePlotLock,
   updatePlot,
   updateProperty,
 } from '../controllers/property.controller.js';
@@ -24,6 +26,8 @@ properties.delete('/:id', deleteProperty);
 const plots = Router();
 plots.use(protect, requireAdminOrEmployee);
 plots.get('/', listPlots);
+plots.post('/:id/lock', lockPlot);
+plots.delete('/:id/lock', releasePlotLock);
 plots.get('/:id', getPlot);
 plots.post('/', createPlot);
 plots.put('/:id', updatePlot);

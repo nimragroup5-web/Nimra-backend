@@ -42,9 +42,17 @@ const plotSchema = new mongoose.Schema(
     property: { type: mongoose.Schema.Types.ObjectId, ref: 'Property', required: true },
     booking_status: {
       type: String,
-      enum: ['available', 'booked', 'sold'],
+      enum: ['available', 'locked', 'booked', 'sold'],
       default: 'available',
     },
+    locked_by: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+      select: false,
+    },
+    locked_at: { type: Date, default: null },
+    lock_expires_at: { type: Date, default: null },
     latitude: { type: Number },
     longitude: { type: Number },
   },
@@ -52,6 +60,7 @@ const plotSchema = new mongoose.Schema(
 );
 
 plotSchema.index({ property: 1, plot_number: 1 }, { unique: true });
+plotSchema.index({ booking_status: 1, lock_expires_at: 1 });
 
 export const Property = mongoose.model('Property', propertySchema);
 export const Plot = mongoose.model('Plot', plotSchema);
