@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { Client } from '../models/client.model.js';
 import { Plot, Property } from '../models/property.model.js';
 import {
   escapeRegex,
@@ -200,7 +201,9 @@ export const listPlots = async (req, res, next) => {
 
 export const getPlot = async (req, res, next) => {
   try {
-    const plot = await Plot.findById(req.params.id).populate('property', 'name code city');
+    const plot = await Plot.findById(req.params.id)
+      .populate('property', 'name code city')
+      .populate('booking.client', 'customer_name phone_number email');
     if (!plot) return res.status(404).json({ message: 'Plot not found' });
     res.json({ plot });
   } catch (err) {
@@ -208,8 +211,124 @@ export const getPlot = async (req, res, next) => {
   }
 };
 
+export const bookPlot = async (req, res, next) => {
+  try {
+    if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid plot id' });
+    }
+
+    const {
+      client: clientId,
+      buyer_full_name,
+      buyer_phone,
+      buyer_email,
+      billing_address,
+      discount,
+      advance_paid,
+      next_due_date,
+      payment_mode,
+      receipt_reference,
+    } = req.body;
+
+    let client = null;
+    if (clientId !== undefined && clientId !== null && clientId !== '') {
+      if (!mongoose.isObjectIdOrHexString(clientId)) {
+        return res.status(400).json({ message: 'client must be a valid client id' });
+      }
+      client = await Client.findById(clientId);
+      if (!client) return res.status(404).json({ message: 'Client not found' });
+    }
+
+    const buyerName = buyer_full_name ?? client?.customer_name;
+    const buyerPhone = buyer_phone ?? client?.phone_number;
+    const buyerEmail = buyer_email ?? client?.email ?? '';
+    if (!buyerName || !buyerPhone) {
+      return res.status(400).json({
+        message: 'buyer_full_name and buyer_phone are required unless provided by client',
+      });
+    }
+    if (!['cash', 'bank_transfer', 'cheque', 'upi', 'other'].includes(payment_mode)) {
+      return res.status(400).json({
+        message: 'payment_mode must be cash, bank_transfer, cheque, upi, or other',
+      });
+    }
+    for (const [field, value] of Object.entries({ discount, advance_paid })) {
+      if (
+        value !== undefined &&
+        (typeof value !== 'number' || !Number.isFinite(value) || value < 0)
+      ) {
+        return res.status(400).json({ message: `${field} must be a non-negative number` });
+      }
+    }
+    if (
+      next_due_date !== undefined &&
+      next_due_date !== null &&
+      Number.isNaN(new Date(next_due_date).getTime())
+    ) {
+      return res.status(400).json({ message: 'next_due_date must be a valid date' });
+    }
+
+    const now = new Date();
+    const plot = await Plot.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        $or: [
+          { booking_status: 'available' },
+          { booking_status: 'locked', lock_expires_at: { $lte: now } },
+          {
+            booking_status: 'locked',
+            locked_by: req.user._id,
+            lock_expires_at: { $gt: now },
+          },
+        ],
+      },
+      {
+        $set: {
+          booking_status: 'booked',
+          booking: {
+            client: client?._id ?? null,
+            buyer_full_name: buyerName,
+            buyer_phone: buyerPhone,
+            buyer_email: buyerEmail,
+            billing_address,
+            discount: discount ?? 0,
+            advance_paid: advance_paid ?? 0,
+            next_due_date: next_due_date ?? null,
+            payment_mode,
+            receipt_reference,
+            booked_at: now,
+            booked_by: req.user._id,
+          },
+        },
+        $unset: { locked_by: 1, locked_at: 1, lock_expires_at: 1 },
+      },
+      { returnDocument: 'after', runValidators: true }
+    )
+      .populate('property', 'name code city')
+      .populate('booking.client', 'customer_name phone_number email');
+
+    if (plot) {
+      await schedulePlotLockExpiry();
+      return res.json({ message: 'Plot booked', plot });
+    }
+
+    const currentPlot = await Plot.findById(req.params.id);
+    if (!currentPlot) return res.status(404).json({ message: 'Plot not found' });
+    return res.status(409).json({
+      message: `Plot cannot be booked while ${currentPlot.booking_status}`,
+      booking_status: currentPlot.booking_status,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 export const createPlot = async (req, res, next) => {
   try {
+    if (req.body.booking !== undefined) {
+      return res.status(400).json({ message: 'Use the plot booking endpoint to add booking details' });
+    }
+
     const absent = missing(req.body, PLOT_REQUIRED);
     if (absent.length) {
       return res.status(400).json({ message: `${absent.join(', ')} required` });
@@ -236,6 +355,9 @@ export const createPlot = async (req, res, next) => {
 export const updatePlot = async (req, res, next) => {
   try {
     const updates = { ...req.body };
+    if (updates.booking !== undefined) {
+      return res.status(400).json({ message: 'Use the plot booking endpoint to update booking details' });
+    }
     delete updates.locked_by;
     delete updates.locked_at;
     delete updates.lock_expires_at;
@@ -252,6 +374,7 @@ export const updatePlot = async (req, res, next) => {
     const update = { $set: updates };
     if (updates.booking_status !== undefined) {
       update.$unset = { locked_by: 1, locked_at: 1, lock_expires_at: 1 };
+      if (updates.booking_status === 'available') update.$unset.booking = 1;
     }
 
     const plot = await Plot.findByIdAndUpdate(req.params.id, update, {

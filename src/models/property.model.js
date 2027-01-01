@@ -1,5 +1,27 @@
 import mongoose from 'mongoose';
 
+const plotBookingSchema = new mongoose.Schema(
+  {
+    client: { type: mongoose.Schema.Types.ObjectId, ref: 'Client', default: null },
+    buyer_full_name: { type: String, required: true, trim: true },
+    buyer_phone: { type: String, required: true, trim: true },
+    buyer_email: { type: String, trim: true, lowercase: true, default: '' },
+    billing_address: { type: String, trim: true, default: '' },
+    discount: { type: Number, min: 0, default: 0 },
+    advance_paid: { type: Number, min: 0, default: 0 },
+    next_due_date: { type: Date, default: null },
+    payment_mode: {
+      type: String,
+      enum: ['cash', 'bank_transfer', 'cheque', 'upi', 'other'],
+      required: true,
+    },
+    receipt_reference: { type: String, trim: true, default: '' },
+    booked_at: { type: Date, default: Date.now },
+    booked_by: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  },
+  { _id: false }
+);
+
 const propertySchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
@@ -53,6 +75,7 @@ const plotSchema = new mongoose.Schema(
     },
     locked_at: { type: Date, default: null },
     lock_expires_at: { type: Date, default: null },
+    booking: { type: plotBookingSchema, default: null },
     latitude: { type: Number },
     longitude: { type: Number },
   },

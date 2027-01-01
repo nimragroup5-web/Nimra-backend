@@ -10,6 +10,7 @@
     { "key": "userId", "value": "64a1b2c3d4e5f67890123456" },
     { "key": "employeeId", "value": "64a1b2c3d4e5f67890123457" },
     { "key": "clientId", "value": "64a1b2c3d4e5f67890123458" },
+    { "key": "leadClientId", "value": "64a1b2c3d4e5f6789012345c" },
     { "key": "propertyId", "value": "64a1b2c3d4e5f67890123459" },
     { "key": "plotId", "value": "64a1b2c3d4e5f6789012345a" },
     { "key": "meetingId", "value": "64a1b2c3d4e5f6789012345b" }
@@ -283,6 +284,73 @@
       ]
     },
     {
+      "name": "Clients",
+      "description": "Approved admin or employee token required. These sales client records are separate from /users/clients user accounts.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+      },
+      "item": [
+        {
+          "name": "List clients",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/clients?page=1&limit=20&search=Neha",
+            "description": "Searches customer_name, phone_number, email, lead_source, and lead_status. page, limit (max 100), and search are optional."
+          }
+        },
+        {
+          "name": "Get client",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/clients/{{leadClientId}}"
+          }
+        },
+        {
+          "name": "Create client",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.client && json.client._id) pm.collectionVariables.set('leadClientId', json.client._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_name\": \"Neha Verma\",\n  \"phone_number\": \"9822222222\",\n  \"email\": \"neha.verma@example.com\",\n  \"lead_source\": \"referral\",\n  \"interested_properties\": [\"{{propertyId}}\"],\n  \"preferred_plot_size\": \"2400 sq ft corner\",\n  \"min_budget\": 220000,\n  \"max_budget\": 260000,\n  \"initial_enquiry_notes\": \"Looking for a corner plot.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/clients",
+            "description": "customer_name, phone_number, and lead_source are required. lead_source is walkin, website, referral, broker, or campaign. Other client details are optional."
+          }
+        },
+        {
+          "name": "Update client lead status and follow-up",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lead_status\": \"site_visit\",\n  \"follow_up_remarks\": \"Site visit scheduled for Friday.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/clients/{{leadClientId}}",
+            "description": "Only lead_status and follow_up_remarks can be edited. lead_status is new, contacted, site_visit, negotiation, converted, registry, or lost."
+          }
+        }
+      ]
+    },
+    {
       "name": "Properties",
       "description": "Admin or employee token required.",
       "auth": {
@@ -410,6 +478,20 @@
             "header": [],
             "url": "{{baseUrl}}/plots/{{plotId}}/lock",
             "description": "Releases the current user's lock and returns the plot to available. Only the user who created the lock can release it."
+          }
+        },
+        {
+          "name": "Book plot",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client\": \"{{leadClientId}}\",\n  \"buyer_full_name\": \"Neha Verma\",\n  \"buyer_phone\": \"9822222222\",\n  \"buyer_email\": \"neha.verma@example.com\",\n  \"billing_address\": \"8 Gomti Nagar, Lucknow\",\n  \"discount\": 0,\n  \"advance_paid\": 34200,\n  \"next_due_date\": \"2027-01-31\",\n  \"payment_mode\": \"bank_transfer\",\n  \"receipt_reference\": \"WIRE-1042\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/plots/{{plotId}}/book",
+            "description": "Books an available plot, or one currently locked by the requesting employee. client is optional; when selected, buyer name, phone, and email default from that client. payment_mode is cash, bank_transfer, cheque, upi, or other. Returns 409 if the plot is not available."
           }
         },
         {

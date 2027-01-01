@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  bookPlot,
   createPlot,
   createProperty,
   deletePlot,
@@ -26,6 +27,7 @@ properties.delete('/:id', deleteProperty);
 const plots = Router();
 plots.use(protect, requireAdminOrEmployee);
 plots.get('/', listPlots);
+plots.post('/:id/book', bookPlot);
 plots.post('/:id/lock', lockPlot);
 plots.delete('/:id/lock', releasePlotLock);
 plots.get('/:id', getPlot);

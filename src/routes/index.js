@@ -4,6 +4,7 @@ import authRoutes from './auth.routes.js';
 import userRoutes from './user.routes.js';
 import propertyRoutes, { plotRoutes } from './property.routes.js';
 import meetingRoutes from './meeting.routes.js';
+import clientRoutes from './client.routes.js';
 
 const router = Router();
 
@@ -13,5 +14,6 @@ router.use('/users', userRoutes);
 router.use('/properties', propertyRoutes);
 router.use('/plots', plotRoutes);
 router.use('/meetings', meetingRoutes);
+router.use('/clients', clientRoutes);
 
 export default router;
