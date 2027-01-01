@@ -79,7 +79,9 @@ export const getProperty = async (req, res, next) => {
     const property = await Property.findById(req.params.id);
     if (!property) return res.status(404).json({ message: 'Property not found' });
 
-    const plots = await Plot.find({ property: property._id }).sort({ plot_number: 1 });
+    const plots = await Plot.find({ property: property._id })
+      .populate('booking.client', 'customer_name phone_number email')
+      .sort({ plot_number: 1 });
     res.json({ property, plots });
   } catch (err) {
     next(err);
@@ -179,6 +181,7 @@ export const listPlots = async (req, res, next) => {
 
     const [plots, count, plotSummary] = await Promise.all([
       Plot.find(filter)
+        .populate('booking.client', 'customer_name phone_number email')
         .sort({ createdAt: -1, _id: -1 })
         .skip(options.skip)
         .limit(options.limit),
@@ -219,9 +222,6 @@ export const bookPlot = async (req, res, next) => {
 
     const {
       client: clientId,
-      buyer_full_name,
-      buyer_phone,
-      buyer_email,
       billing_address,
       discount,
       advance_paid,
@@ -230,23 +230,11 @@ export const bookPlot = async (req, res, next) => {
       receipt_reference,
     } = req.body;
 
-    let client = null;
-    if (clientId !== undefined && clientId !== null && clientId !== '') {
-      if (!mongoose.isObjectIdOrHexString(clientId)) {
-        return res.status(400).json({ message: 'client must be a valid client id' });
-      }
-      client = await Client.findById(clientId);
-      if (!client) return res.status(404).json({ message: 'Client not found' });
+    if (!mongoose.isObjectIdOrHexString(clientId)) {
+      return res.status(400).json({ message: 'client must be a valid client id' });
     }
-
-    const buyerName = buyer_full_name ?? client?.customer_name;
-    const buyerPhone = buyer_phone ?? client?.phone_number;
-    const buyerEmail = buyer_email ?? client?.email ?? '';
-    if (!buyerName || !buyerPhone) {
-      return res.status(400).json({
-        message: 'buyer_full_name and buyer_phone are required unless provided by client',
-      });
-    }
+    const client = await Client.findById(clientId);
+    if (!client) return res.status(404).json({ message: 'Client not found' });
     if (!['cash', 'bank_transfer', 'cheque', 'upi', 'other'].includes(payment_mode)) {
       return res.status(400).json({
         message: 'payment_mode must be cash, bank_transfer, cheque, upi, or other',
@@ -286,10 +274,7 @@ export const bookPlot = async (req, res, next) => {
         $set: {
           booking_status: 'booked',
           booking: {
-            client: client?._id ?? null,
-            buyer_full_name: buyerName,
-            buyer_phone: buyerPhone,
-            buyer_email: buyerEmail,
+            client: client._id,
             billing_address,
             discount: discount ?? 0,
             advance_paid: advance_paid ?? 0,
@@ -328,6 +313,9 @@ export const createPlot = async (req, res, next) => {
     if (req.body.booking !== undefined) {
       return res.status(400).json({ message: 'Use the plot booking endpoint to add booking details' });
     }
+    if (req.body.booking_status === 'booked') {
+      return res.status(400).json({ message: 'Use the plot booking endpoint to book a plot' });
+    }
 
     const absent = missing(req.body, PLOT_REQUIRED);
     if (absent.length) {
@@ -364,6 +352,9 @@ export const updatePlot = async (req, res, next) => {
 
     if (updates.booking_status === 'locked') {
       return res.status(400).json({ message: 'Use the plot lock endpoint to lock a plot' });
+    }
+    if (updates.booking_status === 'booked') {
+      return res.status(400).json({ message: 'Use the plot booking endpoint to book a plot' });
     }
 
     if (updates.property) {

@@ -2,10 +2,11 @@ import mongoose from 'mongoose';
 
 const plotBookingSchema = new mongoose.Schema(
   {
-    client: { type: mongoose.Schema.Types.ObjectId, ref: 'Client', default: null },
-    buyer_full_name: { type: String, required: true, trim: true },
-    buyer_phone: { type: String, required: true, trim: true },
-    buyer_email: { type: String, trim: true, lowercase: true, default: '' },
+    client: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Client',
+      required: true,
+    },
     billing_address: { type: String, trim: true, default: '' },
     discount: { type: Number, min: 0, default: 0 },
     advance_paid: { type: Number, min: 0, default: 0 },

@@ -487,11 +487,11 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"client\": \"{{leadClientId}}\",\n  \"buyer_full_name\": \"Neha Verma\",\n  \"buyer_phone\": \"9822222222\",\n  \"buyer_email\": \"neha.verma@example.com\",\n  \"billing_address\": \"8 Gomti Nagar, Lucknow\",\n  \"discount\": 0,\n  \"advance_paid\": 34200,\n  \"next_due_date\": \"2027-01-31\",\n  \"payment_mode\": \"bank_transfer\",\n  \"receipt_reference\": \"WIRE-1042\"\n}",
+              "raw": "{\n  \"client\": \"{{leadClientId}}\",\n  \"billing_address\": \"8 Gomti Nagar, Lucknow\",\n  \"discount\": 0,\n  \"advance_paid\": 34200,\n  \"next_due_date\": \"2027-01-31\",\n  \"payment_mode\": \"bank_transfer\",\n  \"receipt_reference\": \"WIRE-1042\"\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": "{{baseUrl}}/plots/{{plotId}}/book",
-            "description": "Books an available plot, or one currently locked by the requesting employee. client is optional; when selected, buyer name, phone, and email default from that client. payment_mode is cash, bank_transfer, cheque, upi, or other. Returns 409 if the plot is not available."
+            "description": "A valid sales client ID is required; buyer name, phone, and email are returned from the linked client record and are not copied into the plot booking. Books an available plot, or one currently locked by the requesting employee. payment_mode is cash, bank_transfer, cheque, upi, or other. Returns 409 if the plot is not available."
           }
         },
         {
@@ -517,7 +517,7 @@
               "options": { "raw": { "language": "json" } }
             },
             "url": "{{baseUrl}}/plots",
-            "description": "facing is east, west, north, south, north-east, north-west, south-east, or south-west. booking_status is available, booked, or sold; use the lock endpoint to set locked. is_corner_plot, latitude, and longitude are optional. plot_number is unique within a property."
+            "description": "facing is east, west, north, south, north-east, north-west, south-east, or south-west. booking_status can be available or sold; use the lock endpoint to set locked and the booking endpoint to set booked. is_corner_plot, latitude, and longitude are optional. plot_number is unique within a property."
           }
         },
         {
@@ -531,7 +531,7 @@
               "options": { "raw": { "language": "json" } }
             },
             "url": "{{baseUrl}}/plots/{{plotId}}",
-            "description": "Changing booking_status to available, booked, or sold clears the lock. The 15-minute expiry job only returns plots still in locked status to available."
+            "description": "Changing booking_status to available or sold clears the lock; setting booked must use the booking endpoint so the required client and booking details are saved. The 15-minute expiry job only returns plots still in locked status to available."
           }
         },
         {
